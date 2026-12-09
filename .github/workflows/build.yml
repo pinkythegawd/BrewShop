@@ -53,7 +53,9 @@ jobs:
 
       - name: Generate storefront assets (icon + banner)
         run: |
-          python3 -m pip install --quiet pillow numpy
+          sudo apt-get install -y -qq python3-pip >/dev/null
+          python3 -m pip install --quiet pillow numpy \
+            || python3 -m pip install --quiet --break-system-packages pillow numpy
           python3 .github/gen_icon.py
           python3 .github/gen_banner.py
           python3 .github/gen_audio.py
