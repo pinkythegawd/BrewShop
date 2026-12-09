@@ -22,6 +22,7 @@ jobs:
       # and extracted from the checkout.
       - name: Install 3DS portlibs (from checked-in mirror)
         run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq zstd >/dev/null
           for p in .ci/portlibs/*.pkg.tar.*; do
             echo "- $(basename "$p")"
             sudo tar -xf "$p" -C /
