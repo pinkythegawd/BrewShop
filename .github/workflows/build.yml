@@ -14,12 +14,26 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Install devkitPro packages
+      # NOTE: pkg.devkitpro.org 403-blocks datacenter IPs via Cloudflare
+      # (devkitPro/pacman#58, #63), so dkp-pacman cannot sync here. The
+      # devkitarm container already ships libctru/citro2d/citro3d; we install
+      # the extra portlibs straight from the community archive mirror.
+      - name: Install 3DS portlibs (from devkitPro archive mirror)
         run: |
-          sudo dkp-pacman -Syu --needed --noconfirm
-          # 3ds-dev: libctru + citro2d + citro3d
-          # 3ds-portlibs: curl, jansson, mbedtls, libpng, libjpeg-turbo, zlib, ...
-          sudo dkp-pacman -S --needed --noconfirm 3ds-dev 3ds-portlibs
+          sudo apt-get update -qq && sudo apt-get install -y -qq zstd >/dev/null
+          BASE="https://wii.leseratte10.de/devkitPro/3ds"
+          for p in \
+            3ds-zlib-1.3.1-1-any.pkg.tar.zst \
+            3ds-curl-8.4.0-1-any.pkg.tar.zst \
+            3ds-mbedtls-2.28.8-1-any.pkg.tar.zst \
+            3ds-jansson-2.13-1-any.pkg.tar.zst \
+            3ds-libpng-1.6.53-1-any.pkg.tar.zst \
+            3ds-libjpeg-turbo-3.1.3-1-any.pkg.tar.zst ; do
+            echo "- $p"
+            curl -fsSL "$BASE/$p" -o "/tmp/$p"
+            sudo tar -xf "/tmp/$p" -C /
+          done
+          sudo ldconfig || true
 
       - name: Install makerom + bannertool (CIA tools)
         run: |
