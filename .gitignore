@@ -1,0 +1,15 @@
+# Build outputs
+build/
+*.3dsx
+*.smdh
+*.elf
+*.cia
+*.map
+meta/banner.bnr
+
+# Editor / OS
+.vs/
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
