@@ -101,6 +101,8 @@ void Application::Shutdown()
 
 void Application::Run()
 {
+    Logger::Info("stage: main loop entered");
+    u32 frames = 0;
     while (aptMainLoop() && !m_exit) {
         Tick();
         DrawFrame();
@@ -108,7 +110,13 @@ void Application::Run()
         gfxFlushBuffers();
         gfxSwapBuffers();
         gspWaitForVBlank();
+
+        // Heartbeat: 5 s per ~300 frames makes the log a flight recorder.
+        if (++frames % 300 == 0)
+            Logger::Info("heartbeat: state=%d catalog=%zu frame=%u",
+                         (int)state, catalog.Size(), frames);
     }
+    Logger::Info("main loop exited");
 }
 
 // ---- per-frame tick ------------------------------------------------------------
