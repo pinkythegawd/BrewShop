@@ -14,6 +14,7 @@
 
 #include <cstdio>
 #include <cstring>
+#include <exception>
 
 namespace bsw {
 
@@ -65,7 +66,15 @@ bool DownloadJob::Start(const std::string& url, const std::string& destPath, boo
         m_data.shrink_to_fit();
     }
 
-    m_thread = std::thread(ThreadMain, this, url, destPath, toMemory);
+    try {
+        m_thread = std::thread(ThreadMain, this, url, destPath, toMemory);
+    } catch (const std::exception& e) {
+        SetError(std::string("Could not start download thread: ") + e.what());
+        m_started.store(true);
+        m_ok.store(false);
+        m_running.store(false);
+        return false;
+    }
     return true;
 }
 

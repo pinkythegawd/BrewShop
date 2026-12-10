@@ -220,14 +220,23 @@ TouchRegion uiTouchRegion(float x, float y, bool isDrag, UiMode mode)
 
 bool UI::Init()
 {
-    C3D_Init(C3D_DEFAULT_CMDBUF_SIZE);
-    C2D_Init(C2D_DEFAULT_MAX_OBJECTS);
+    if (!C3D_Init(C3D_DEFAULT_CMDBUF_SIZE)) {
+        Logger::Error("C3D_Init failed");
+        return false;
+    }
+    if (!C2D_Init(C2D_DEFAULT_MAX_OBJECTS)) {
+        Logger::Error("C2D_Init failed");
+        C3D_Fini();
+        return false;
+    }
     C2D_Prepare();
 
     m_top = C2D_CreateScreenTarget(GFX_TOP, GFX_LEFT);
     m_bottom = C2D_CreateScreenTarget(GFX_BOTTOM, GFX_LEFT);
     if (!m_top || !m_bottom) {
         Logger::Error("C2D_CreateScreenTarget failed");
+        C2D_Fini();
+        C3D_Fini();
         return false;
     }
 
@@ -235,6 +244,16 @@ bool UI::Init()
     m_measure = C2D_TextBufNew(4096);
     if (!m_buf || !m_measure) {
         Logger::Error("C2D_TextBufNew failed");
+        if (m_buf) {
+            C2D_TextBufDelete(m_buf);
+            m_buf = nullptr;
+        }
+        if (m_measure) {
+            C2D_TextBufDelete(m_measure);
+            m_measure = nullptr;
+        }
+        C2D_Fini();
+        C3D_Fini();
         return false;
     }
     return true;
@@ -250,6 +269,7 @@ void UI::Shutdown()
         C2D_TextBufDelete(m_measure);
         m_measure = nullptr;
     }
+    C2D_Fini();
     C3D_Fini();
 }
 

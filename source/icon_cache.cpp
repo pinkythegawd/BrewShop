@@ -16,6 +16,8 @@
 
 #include <3ds.h>
 
+#include <exception>
+
 /* decoders moved to image_decode.{hpp,cpp} */
 
 namespace bsw {
@@ -62,8 +64,15 @@ std::string IconCache::HashHex(uint64_t hash)
 void IconCache::Init(const std::string& cacheDir)
 {
     m_cacheDir = cacheDir;
-    m_running = true;
-    m_worker = std::thread(&IconCache::WorkerMain, this);
+    m_quit.store(false);
+    try {
+        m_worker = std::thread(&IconCache::WorkerMain, this);
+        m_running = true;
+    } catch (const std::exception& e) {
+        m_running = false;
+        m_quit.store(true);
+        Logger::Error("Could not start icon worker: %s", e.what());
+    }
 }
 
 void IconCache::Shutdown()

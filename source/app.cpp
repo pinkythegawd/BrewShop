@@ -17,6 +17,7 @@
 #include <cstdio>
 #include <cstring>
 #include <malloc.h>
+#include <sys/stat.h>
 
 namespace bsw {
 
@@ -43,14 +44,20 @@ size_t ClampIndex(int v, size_t count)
 
 bool Application::Init()
 {
+    // Logger::Init needs its parent directory to exist. Installer::Init also
+    // creates this path later, but it is too late for startup diagnostics.
+    mkdir("sdmc:/3ds", 0777);
+    mkdir("sdmc:/3ds/BrewShop", 0777);
     Logger::Init("sdmc:/3ds/BrewShop/error.log");
     Logger::Info("BrewShop starting");
 
     gfxInitDefault();
+    Logger::Info("stage: gfx ready");
     if (!ui.Init()) {
         Logger::Error("UI init failed");
         return false;
     }
+    Logger::Info("stage: renderer ready");
 
     // Services.
     if (R_FAILED(amInit()))
@@ -65,19 +72,24 @@ bool Application::Init()
         Logger::Warn("soc context allocation failed: network disabled");
     }
     CurlGlobalInit();
+    Logger::Info("stage: network services ready");
 
     // Bundled UI icon sheet (romfs:/gfx/icons.png), user-overridable with an
     // icon pack at sdmc:/3ds/BrewShop/theme/icons.png.
     romfsInit(); // failure is fine: sheet falls back to text chrome
     sheet.Load("sdmc:/3ds/BrewShop/theme/icons.png", "romfs:/gfx/icons.png");
+    Logger::Info("stage: icon sheet ready");
 
     // Cache dirs + installed.json manifest.
     installer.Init("sdmc:/3ds/BrewShop");
+    icons.Init("sdmc:/3ds/BrewShop/cache/icons");
     installer.SyncCatalogStatus(catalog);
+    Logger::Info("stage: storage and icon cache ready");
 
     // Kick off the initial catalog refresh.
     StartCatalogFetch(false);
     state = AppState::LoadingCatalog;
+    Logger::Info("stage: initial catalog job started");
     m_lastFrameMs = osGetTime();
     return true;
 }
